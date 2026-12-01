@@ -1,0 +1,10 @@
+The fabric textures in tex/skins (and baked into tex/skins/rb-*/*.jpg) come from Poly Haven
+(https://polyhaven.com) and are released under CC0 1.0 (public domain). No attribution is required.
+
+denim    denim_fabric_02      https://polyhaven.com/a/denim_fabric_02
+jeans    denim_fabric         https://polyhaven.com/a/denim_fabric
+leather  leather_red_02       https://polyhaven.com/a/leather_red_02
+tweed    wool_boucle          https://polyhaven.com/a/wool_boucle
+plaid    curly_teddy_checkered https://polyhaven.com/a/curly_teddy_checkered
+stealth  cotton_jersey        https://polyhaven.com/a/cotton_jersey
+linen    rough_linen          https://polyhaven.com/a/rough_linen

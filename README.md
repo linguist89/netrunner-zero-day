@@ -56,6 +56,8 @@ A new profile starts with a ten-question multiple-choice intake (contributed by 
 
 Before dropping in (and whenever you continue) the runner is styled Morrowind-style with arrows. A new profile first picks a body, man or woman; that choice is fixed for the profile. Then: five hair styles, four facial-hair options, ten hair colours, seven skin tones, ten jacket and eight trouser colours, plus Random. The woman has no facial-hair row; hair and beards borrowed from the other rigs are carried by the head bone, so they follow every animation. The look is saved with the profile.
 
+Eight more bodies are playable: Hoodie, Ghost, Smooth talker, Night guard, Insider, Night owl, Drifter and Runner, all Microsoft Rocketbox characters (MIT) on the game's skeleton. Every body has an Outfit fabric row with five Poly Haven fabrics (CC0): denim, biker leather, tweed, flannel and stealth jersey. On the man and the woman the fabric goes on the jacket and trousers and the colour rows tint it; on the Rocketbox bodies, whose clothes and skin share one texture, it swaps in a pre-baked outfit (`tools/rocketbox/rbskin.py`), and the hair and colour rows are hidden.
+
 ## People
 
 Rosa, Julien and Nadia speak their lines through the browser's own speech voices (a Voices switch in settings turns this off; without voices the old radio blips play). Every passer-by has a name and a mood: the kind ones give directions and gossip about Dara, the rude ones tell you to keep walking, the busy ones are late for Caduceus. Anyone you nearly ran over will mention it.
