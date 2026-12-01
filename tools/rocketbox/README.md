@@ -42,3 +42,15 @@ tools/rocketbox/convert_all.sh Microsoft-Rocketbox/Assets/Avatars
 | courier | Female_Adult_04 | Ines, by the park fountain |
 
 People with a workplace start on Meridian Row outside it, and when they wander more than 30 m away they favour the corners that lead back.
+
+## Playable bodies and outfit fabrics
+
+Eight converted characters are also playable (`PLAYABLE_RB` in `index.html`): Male_Adult_17, 20, 07, Security_Male_01, Female_Adult_15, 03, 08 and Sports_Female_02. They are in `LIST` above, so `convert_all.sh` rebuilds them too.
+
+A Rocketbox body has one texture atlas for clothes and skin, so the character creator's Outfit fabric row swaps in a pre-baked atlas from `tex/skins/<rig>/<fabric>.jpg`. `rbskin.py` makes them: it keeps pixels close to the head texture's skin colour and replaces the rest with a Poly Haven fabric (CC0), shaded by the original's brightness so folds and seams stay.
+
+```
+python3 rbskin.py /tmp/rb-male-adult-17.glb tex/skins/rb-male-adult-17 denim:denim_fabric_02_diff_1k.jpg:5 leather:leather_red_02_diff_1k.jpg:4 tweed:wool_boucle_diff_1k.jpg:6 plaid:curly_teddy_checkered_diff_1k.jpg:4 stealth:cotton_jersey_diff_1k.jpg:8:#30343c
+```
+
+The arguments are `name:fabric:tiles[:tint]`. The skin mask is automatic, so fingers sometimes pick up a little fabric; check each result.

@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Netrunner: Zero Day Overhead</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;500;600&family=VT323&family=JetBrains+Mono:wght@400;600&family=Caveat:wght@500;600&display=swap">
 <style>
@@ -5062,9 +5063,22 @@ Byte Mart gear: man <cmd> (books)  scan (Pineapple)  duck (Rubber Ducky)`;
   store.on('questComplete', (qid) => { if (qid === 'quest_i3_ghost') setTimeout(() => ui.toast({ kind: 'quest', title: 'Zero Day', text: 'Rosa has one more thing to say. Someone is waiting in the park.' }), 4200); if (qid === 'quest_z3_exchange') { const f = store.state.flags; f.deadline = null; if (f.labDark) { f.labDark = false; setTimeout(() => ui.toast({ kind: 'ok', title: 'Building H', text: 'The lights in the lab come back on. Whatever the 1337 line was holding over the street, it let go.' }), 2500); } setTimeout(() => { store.state.flags.call2Due = true; save(); }, 6000); } });
 
   /* ---------- character creator: face, hair, facial hair, colours, cycled Morrowind-style with arrows; the same look is assembled in the preview and in the game ---------- */
+  // extra playable bodies: Microsoft Rocketbox characters (MIT) put on the game's skeleton by tools/rocketbox
+  const PLAYABLE_RB = [['rb-male-adult-17', 'Hoodie'], ['rb-male-adult-20', 'Ghost'], ['rb-male-adult-07', 'Smooth talker'], ['rb-security-male-01', 'Night guard'], ['rb-female-adult-15', 'Insider'], ['rb-female-adult-03', 'Night owl'], ['rb-female-adult-08', 'Drifter'], ['rb-sports-female-02', 'Runner']];
+  // fabric per outfit piece on the Ready Player Me bodies: texture, tiling, normal map (dx = DirectX green channel)
+  const FABRICS = {
+    denim: { top: { tex: 'denim', nor: 'denim_n', dx: true, s: 3, r: .85 }, bottom: { tex: 'jeans', nor: 'jeans_n', s: 3, r: .9 } },
+    leather: { top: { tex: 'leather', nor: 'leather_n', dx: true, s: 3, r: .45 }, bottom: { tex: 'jeans', nor: 'jeans_n', s: 3, r: .9, tint: '#5a606c' } },
+    tweed: { top: { tex: 'tweed', nor: 'tweed_n', s: 5, r: .95 }, bottom: { tex: 'stealth', nor: 'stealth_n', s: 6, r: .9, tint: '#2a2c33' } },
+    plaid: { top: { tex: 'plaid', s: 3, r: .95 }, bottom: { tex: 'linen', nor: 'linen_n', s: 4, r: .95, tint: '#6b6457' } },
+    stealth: { top: { tex: 'stealth', nor: 'stealth_n', s: 6, r: .7, tint: '#2b2e36' }, bottom: { tex: 'stealth', nor: 'stealth_n', s: 6, r: .8, tint: '#1c1e24' } }
+  };
+  const FABTEX = {};
+  function fabricTex(sc, name, s) { const k = sc.uid + ':' + name + ':' + s; if (!FABTEX[k]) { const t = new BABYLON.Texture('tex/skins/' + name, sc, false, false, BABYLON.Texture.TRILINEAR_SAMPLINGMODE); t.uScale = t.vScale = s; t.anisotropicFilteringLevel = 4; FABTEX[k] = t; } return FABTEX[k]; }
   const LOOK = { current: null };
   const LOOK_OPTS = {
-    face: [['player', 'Man'], ['rosa', 'Woman']], /* chosen once, when the profile is created */
+    face: [['player', 'Man'], ['rosa', 'Woman']].concat(PLAYABLE_RB.map(r => [r[0], r[1]])), /* chosen once, when the profile is created */
+    fabric: [[null, 'Plain'], ['denim', 'Denim'], ['leather', 'Biker leather'], ['tweed', 'Tweed'], ['plaid', 'Flannel'], ['stealth', 'Stealth jersey']], /* Poly Haven textures (CC0), tex/skins */
     hair: [['own', 'Natural cut'], ['player', 'Cropped'], ['julien', 'Swept back'], ['rosa', 'Long'], ['none', 'Shaved']],
     beard: [['own', 'Natural'], ['none', 'Clean shaven'], ['player', 'Short beard'], ['julien', 'Full beard']],
     hairCol: [[null, 'Natural'], ['#14100e', 'Black'], ['#4a2e1c', 'Brown'], ['#8a5a2a', 'Chestnut'], ['#d6b36a', 'Blond'], ['#a8381a', 'Red'], ['#c9c9d2', 'Silver'], ['#3ee8f0', 'Cyan'], ['#ff3d7f', 'Pink'], ['#8cf28c', 'Mint']],
@@ -5072,8 +5086,10 @@ Byte Mart gear: man <cmd> (books)  scan (Pineapple)  duck (Rubber Ducky)`;
     top: [[null, 'Factory orange'], ['#3ee8f0', 'Cyan'], ['#ff9f43', 'Amber'], ['#a78bfa', 'Violet'], ['#8cf28c', 'Mint'], ['#d9d2c5', 'Bone'], ['#ff477e', 'Red'], ['#15161b', 'Black'], ['#2f5d8c', 'Navy'], ['#7a5a3a', 'Leather']],
     bottom: [[null, 'Factory'], ['#1a1d26', 'Charcoal'], ['#332018', 'Brown'], ['#20203b', 'Ink'], ['#1d332d', 'Forest'], ['#d9d2c5', 'Bone'], ['#8a2a4a', 'Wine'], ['#2b6cb0', 'Denim']]
   };
-  const LOOK_ROWS = [['hair', 'Hair'], ['hairCol', 'Hair colour'], ['beard', 'Facial hair'], ['skin', 'Skin'], ['top', 'Jacket'], ['bottom', 'Trousers']];
-  function defaultLook() { return { face: 0, hair: 0, hairCol: 0, beard: 0, skin: 0, top: 0, bottom: 0 }; }
+  const LOOK_ROWS = [['fabric', 'Outfit fabric'], ['hair', 'Hair'], ['hairCol', 'Hair colour'], ['beard', 'Facial hair'], ['skin', 'Skin'], ['top', 'Jacket'], ['bottom', 'Trousers']];
+  const isRbRig = rig => /^rb-/.test(rig); // a Rocketbox body: one texture atlas, so only the fabric row applies
+  const lookRows = look => LOOK_ROWS.filter(r => isRbRig(opt('face', look)) ? r[0] === 'fabric' : !(r[0] === 'beard' && opt('face', look) === 'rosa'));
+  function defaultLook() { return { face: 0, fabric: 0, hair: 0, hairCol: 0, beard: 0, skin: 0, top: 0, bottom: 0 }; }
   function normalizeLook(l) { const d = defaultLook(); if (!l || typeof l !== 'object') return d; Object.keys(d).forEach(k => { const n = LOOK_OPTS[k].length; d[k] = typeof l[k] === 'number' && l[k] >= 0 && l[k] < n ? l[k] : 0; }); return d; } // the face and body are fixed: changing them swapped the whole character, clothes included
   LOOK.current = defaultLook();
   const opt = (k, look) => LOOK_OPTS[k][look[k]][0];
@@ -5089,32 +5105,41 @@ Byte Mart gear: man <cmd> (books)  scan (Pineapple)  duck (Rubber Ducky)`;
     clone.parent = tn; clone.position.set(0, 0, 0); clone.rotationQuaternion = BABYLON.Quaternion.Identity(); clone.scaling.set(1, 1, 1);
     clone.isPickable = false; clone.alwaysSelectAsActiveMesh = true; clone.material = src.material.clone(src.material.name + '_' + tag); clone.material.maxSimultaneousLights = 8; clone.setEnabled(true); return clone;
   }
-  function tintLook(meshes, look) {
+  function tintLook(meshes, look, rig) {
+    const fabKey = opt('fabric', look);
+    if (isRbRig(rig)) { // Rocketbox: the whole outfit is one atlas; a fabric choice swaps in a pre-baked atlas with the skin kept (tools/rocketbox/rbskin.py)
+      meshes.forEach(m => { const mt = m.material; if (!mt || !/RB_body/.test(mt.name.replace(/-look$/, ''))) return; const md = m.metadata = m.metadata || {}; if (!md.look) md.look = { orig: mt, clone: mt.clone(mt.name + '-look') };
+        if (!fabKey) { m.material = md.look.orig; return; } m.material = md.look.clone; md.look.clone.albedoTexture = fabricTex(m.getScene(), rig + '/' + fabKey + '.jpg', 1); md.look.clone.albedoTexture.vScale = md.look.orig.albedoTexture ? md.look.orig.albedoTexture.vScale : 1; });
+      return;
+    }
+    const fab = fabKey ? FABRICS[fabKey] : null;
     meshes.forEach(m => {
       const n = m.material ? m.material.name : ''; const kind = /Outfit_Top/i.test(n) ? 'top' : /Outfit_Bottom|Outfit_Footwear/i.test(n) ? 'bottom' : /Hair|Beard/i.test(n) ? 'hairCol' : /Skin|Body/i.test(n) ? 'skin' : null; if (!kind || !m.material || !m.material.albedoColor) return;
       const md = m.metadata = m.metadata || {}; if (!md.look) md.look = { orig: m.material, clone: m.material.clone(m.material.name + '-look') };
-      const colour = opt(kind, look); if (!colour) { m.material = md.look.orig; return; }
-      const matl = md.look.clone; m.material = matl; matl.albedoColor = C3(colour); if (kind === 'hairCol') { matl.metallic = 0; matl.roughness = 0.78; if (matl.sheen) matl.sheen.isEnabled = false; }
-      matl.albedoTexture = kind === 'skin' ? md.look.orig.albedoTexture : null; // skin keeps its texture and is tinted; cloth and hair take a flat colour over their normal maps
+      const colour = opt(kind, look); const f = fab && fab[kind]; if (!colour && !f) { m.material = md.look.orig; return; }
+      const matl = md.look.clone, orig = md.look.orig; m.material = matl; matl.albedoColor = C3(colour || (f && f.tint) || '#ffffff'); if (kind === 'hairCol') { matl.metallic = 0; matl.roughness = 0.78; if (matl.sheen) matl.sheen.isEnabled = false; }
+      matl.albedoTexture = kind === 'skin' ? orig.albedoTexture : null; // skin keeps its texture and is tinted; cloth and hair take a flat colour over their normal maps
+      matl.bumpTexture = orig.bumpTexture; matl.invertNormalMapY = orig.invertNormalMapY; matl.metallicTexture = orig.metallicTexture; matl.roughness = orig.roughness;
+      if (f) { const sc = m.getScene(); matl.albedoTexture = fabricTex(sc, 'fab/' + f.tex + '.jpg', f.s); if (f.nor) { matl.bumpTexture = fabricTex(sc, 'fab/' + f.nor + '.jpg', f.s); matl.invertNormalMapY = !!f.dx; } matl.metallicTexture = null; matl.metallic = 0; matl.roughness = f.r; } // a Poly Haven fabric, tinted by the colour row
     });
   }
   // assemble a look on a set of avatar meshes: hide the rig's own hair or beard when another is chosen, borrow the chosen one, then tint
   function dressLook(ch, look, containers) {
     const own = { hair: ch.meshes.find(m => m.name === 'Wolf3D_Hair'), beard: ch.meshes.find(m => m.name === 'Wolf3D_Beard') }; const faceRig = opt('face', look);
     (ch.parts || []).forEach(p => p.dispose()); ch.parts = [];
-    ['hair', 'beard'].forEach(k => {
+    if (!isRbRig(faceRig)) ['hair', 'beard'].forEach(k => {
       if (k === 'beard' && faceRig === 'rosa') { if (own.beard) own.beard.setEnabled(false); return; } // no facial hair on the woman's body
       const choice = opt(k, look); const useOwn = choice === 'own' || choice === faceRig; if (own[k]) own[k].setEnabled(useOwn);
       if (!useOwn && choice !== 'none' && containers[choice]) { const part = borrowPart(ch.meshes, containers[choice], k === 'hair' ? 'Wolf3D_Hair' : 'Wolf3D_Beard', ch.name); if (part) ch.parts.push(part); }
     });
-    tintLook(ch.meshes.concat(ch.parts), look);
+    tintLook(ch.meshes.concat(ch.parts), look, faceRig);
     if (ch === chars.player && zones[state.zone] && zones[state.zone].sg && !NULL_ENGINE) ch.parts.forEach(p => zones[state.zone].sg.addShadowCaster(p));
   }
   // the player in the game is rebuilt when the face changes; otherwise the look is dressed onto the existing body
   function applyLook(look) {
     look = normalizeLook(look); LOOK.current = look; const ch = chars.player; if (!ch) return;
     if (ch.kind !== 'avatar') { const part = ch.parts; const top = opt('top', look) || '#3ee8f0', bottom = opt('bottom', look) || '#1a1d26'; [part.torso, part.armL, part.armR].forEach(m => { if (m && m.material) m.material.diffuseColor = C3(top); }); [part.legL, part.legR].forEach(m => { if (m && m.material) m.material.diffuseColor = C3(bottom); }); return; }
-    const rig = opt('face', look);
+    let rig = opt('face', look); if (!AV.rigs[rig]) rig = 'player';
     if (ch.rig !== rig) {
       const pos = ch.pivot.position.clone(), yaw = ch.yaw, baseY = ch.baseY || 0, zoneName = state.zone; const sgs = Object.values(zones).map(z => z.sg).filter(Boolean);
       sgs.forEach(sg => charMeshes(ch).forEach(m => sg.removeShadowCaster(m))); Object.values(ch.anims).forEach(a => a.dispose()); ch.pivot.dispose(false, false); (ch.parts || []).forEach(p => p.dispose());
@@ -5128,8 +5153,8 @@ Byte Mart gear: man <cmd> (books)  scan (Pineapple)  duck (Rubber Ducky)`;
   const creator = { engine: null, scene: null, root: null, rigs: {}, ch: null, dragging: false, lastX: 0, ready: false, pendingResume: false };
   function renderLookRows() {
     const box = $('styleChoices'); box.innerHTML = ''; box.className = 'lookRows';
-    const rows = (creator.pendingResume ? [] : [['face', 'Body']]).concat(LOOK_ROWS.filter(r => !(r[0] === 'beard' && opt('face', LOOK.current) === 'rosa')));
-    $('bodyNote').textContent = creator.pendingResume ? (opt('face', LOOK.current) === 'rosa' ? 'Woman' : 'Man') + ', chosen when this profile was created.' : 'Body is chosen once, now. Everything else can be changed whenever you continue.';
+    const rows = (creator.pendingResume ? [] : [['face', 'Body']]).concat(lookRows(LOOK.current));
+    $('bodyNote').textContent = creator.pendingResume ? LOOK_OPTS.face[LOOK.current.face][1] + ', chosen when this profile was created.' : 'Body is chosen once, now. Everything else can be changed whenever you continue.';
     rows.forEach(r => {
       const k = r[0]; const opts = LOOK_OPTS[k]; const i = LOOK.current[k]; const sw = opts[i][0];
       const row = document.createElement('div'); row.className = 'lookRow';
@@ -5149,7 +5174,7 @@ Byte Mart gear: man <cmd> (books)  scan (Pineapple)  duck (Rubber Ducky)`;
     pc.addEventListener('pointerdown', e => { creator.dragging = true; creator.lastX = e.clientX; pc.setPointerCapture(e.pointerId); }); pc.addEventListener('pointermove', e => { if (!creator.dragging) return; creator.root.rotation.y += (e.clientX - creator.lastX) * .012; creator.lastX = e.clientX; }); pc.addEventListener('pointerup', e => { creator.dragging = false; pc.releasePointerCapture(e.pointerId); });
     $('zoomFace').addEventListener('click', () => { creator.cam.target.set(0, 1.58, 0); creator.cam.radius = 0.85; }); $('zoomBody').addEventListener('click', () => { creator.cam.target.set(0, .95, 0); creator.cam.radius = 2.6; });
     creator.readyP = (async () => {
-      try { for (const rig of ['player', 'julien', 'rosa']) { const f = AV.files['avatar-' + rig + '.glb']; if (!f) continue; creator.rigs[rig] = await BABYLON.SceneLoader.LoadAssetContainerAsync('', f, ps); } creator.ready = Object.keys(creator.rigs).length > 0; } catch (e) { creator.ready = false; }
+      try { for (const rig of ['player', 'julien', 'rosa'].concat(PLAYABLE_RB.map(r => r[0]))) { const f = AV.files[(isRbRig(rig) ? '' : 'avatar-') + rig + '.glb']; if (!f) continue; creator.rigs[rig] = await BABYLON.SceneLoader.LoadAssetContainerAsync('', f, ps); } creator.ready = Object.keys(creator.rigs).length > 0; } catch (e) { creator.ready = false; }
       dressPreview();
     })();
     creator.engine.runRenderLoop(() => { if (!$('customize').classList.contains('off')) ps.render(); }); window.addEventListener('resize', () => creator.engine.resize());
@@ -5198,7 +5223,7 @@ Byte Mart gear: man <cmd> (books)  scan (Pineapple)  duck (Rubber Ducky)`;
   /* ---------- boot ---------- */
   let loaded = false;
   async function loadAvatars() {
-    const line = $('loadline'); const rigs = ['avatar-player', 'avatar-rosa', 'avatar-julien'].concat(RB_RIGS); const clips = ['anim-m-idle', 'anim-m-walk', 'anim-m-jog', 'anim-m-walkback', 'anim-m-jogback', 'anim-m-idle2', 'anim-f-idle', 'anim-m-talk', 'anim-f-talk', 'anim-m-jump'];
+    const line = $('loadline'); const rigs = ['avatar-player', 'avatar-rosa', 'avatar-julien'].concat(RB_RIGS, PLAYABLE_RB.map(r => r[0]).filter(r => !RB_RIGS.includes(r))); const clips = ['anim-m-idle', 'anim-m-walk', 'anim-m-jog', 'anim-m-walkback', 'anim-m-jogback', 'anim-m-idle2', 'anim-f-idle', 'anim-m-talk', 'anim-f-talk', 'anim-m-jump'];
     const names = rigs.concat(clips); const prog = names.map(() => 0); const show = () => { line.textContent = 'LOADING CHARACTERS ' + Math.round(prog.reduce((a, b) => a + b, 0) / prog.length * 100) + '%'; };
     const res = await Promise.all(names.map((n, i) => { const p = loadGLB(n + '.glb', v => { prog[i] = v; show(); }, i < rigs.length); return /^rb-/.test(n) ? p.catch(e => { console.warn(e); prog[i] = 1; return null; }) : p; })); // a missing extra character only thins the crowd
     rigs.forEach((n, i) => { if (res[i]) AV.rigs[n.replace('avatar-', '')] = res[i]; }); clips.forEach((n, i) => { AV.clips[n] = res[rigs.length + i]; });
