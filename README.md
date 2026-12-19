@@ -30,6 +30,7 @@ then visit http://localhost:8000/. Babylon.js itself loads from jsDelivr.
 | B | drink an OVERCLOCK (from Byte Mart) |
 | K | whistle your own car back to Byte Mart |
 | F | the burner phone (Act 2) |
+| O | Freelance mode on or off |
 | T | show or hide the clock and the date |
 
 ## Quests
@@ -47,6 +48,16 @@ Act 2 opens once the ghost host is done:
 8. The Exchange: Building X, the Meridian Exchange, with a keypad door and a lineman console running the phone system (sip.conf, call records as CSV, grep through a dial plan, mail)
 
 Every objective shows a "look around" hint, and each room holds its own cheat sheet or handout.
+
+## Freelance mode
+
+Press O (or the Freelance button) to go freelance, like the cab missions in GTA. The nearest passer-by gets a green arrow over their head and a green pin on the minimap, stops on the pavement and waits for you. Walk or drive over, press E, and they tell you their problem: a smishing text, an MFA prompt they approved at 3 am, an SSH auth log, a SIEM alert, a scan result, a scope question, a friend who wants their ex's account hacked. Each job is one or two multiple-choice cards with the evidence in monospace, across four tracks: Safety, SOC, Pentest and Red team.
+
+- **Pay:** a fee by difficulty, a tip that shrinks over the first minute they wait, and a streak bonus (+10% per job in a row, up to double).
+- **Wrong answer:** the card explains why and gives the right one, but there is no fee and the streak resets.
+- **Nearly run your client over** and the job is lost.
+- **Difficulty** follows the briefing level from the intake (Beginner sees tier 1, Foundation up to tier 2), and every five jobs opens the next tier. Jobs you have done are not repeated until the pool runs out.
+- Every job you finish adds a notebook entry with the lesson. Totals (jobs, credits earned, best streak) are saved with the profile.
 
 ## Cybersecurity intake
 
