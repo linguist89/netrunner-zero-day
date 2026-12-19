@@ -319,6 +319,14 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
 #chBox h3{margin:0;font:24px var(--font-display);letter-spacing:.06em;color:#5aa8ff}
 #chText p{margin:0 0 8px;line-height:1.5}
 #chOpts{display:flex;flex-direction:column;gap:8px}
+#chText pre.ev{margin:4px 0 10px;padding:10px 12px;background:#07090d;border:1px solid var(--line);border-left:3px solid var(--ok);font:12px/1.5 "JetBrains Mono",monospace;color:#cfe;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
+#chBox{max-height:calc(100vh - 32px);overflow:auto}
+#flCard{position:absolute;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:6px 14px 8px;text-align:center;pointer-events:none;border-color:var(--ok)}
+#clock.on~#flCard{top:calc(132px + env(safe-area-inset-top,0px))}
+#flCard .eyebrow{color:var(--ok)}
+#flWho{font:20px/1.1 var(--font-display);letter-spacing:.05em;color:var(--fg);white-space:nowrap}
+#flInfo{font:11px var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+#flBtn[aria-pressed="true"]{color:var(--ok);border-color:var(--ok)}
 #chOpts .btn{text-align:left;white-space:normal;line-height:1.35}
 #chOpts .btn b{color:var(--mute);margin-right:8px}
 #fade{position:absolute;inset:0;background:#000;opacity:1;pointer-events:none;transition:opacity .4s ease}
@@ -334,8 +342,9 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
     <div id="clock" aria-live="off" role="timer"><div class="lbl"><span>Meridian Row</span><span id="clockDay">SAT 10 OCT 2026</span></div><div class="lcd"><span id="clockTime">19<span class="col">:</span>00</span><span id="clockPhase">DUSK</span></div><div id="clockStrip"><div id="clockMark"></div></div><div id="clockTicks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div><div id="clockAlert" hidden></div></div>
     <div id="cash"><div id="cashPop"></div><div class="num" id="hudCredits">000000</div><div class="name" id="hudName">...</div><div id="boost" hidden></div></div>
     <div id="carName"></div>
+    <div id="flCard" class="card" hidden><div class="eyebrow">Freelance · O to stop</div><div id="flWho"></div><div id="flInfo"></div></div>
     <div id="prompt" class="card" hidden><kbd>E</kbd><span id="promptText"></span></div>
-    <div id="hints"><span><b>W S</b> run</span><span><b>A D</b> turn</span><span><b>Shift</b> stroll / run inside</span><span><b>E</b> interact / car</span><span><b>Space</b> jump / handbrake</span><span><b>H</b> horn</span><span><b>C</b> camera</span><span><b>B</b> drink</span><span><b>K</b> whistle car</span><span><b>F</b> phone</span><span><b>T</b> clock</span><span><b>P</b> missions</span><span><b>Q V X</b> mission card / map / keys</span><span><b>U</b> hide panels</span><span><b>G</b> room sweep</span><span><b>I</b> backpack</span><span><b>L</b> settings</span><span><b>M</b> sound</span><span><b>N</b> music</span><span><b>wheel</b> zoom</span></div>
+    <div id="hints"><span><b>W S</b> run</span><span><b>A D</b> turn</span><span><b>Shift</b> stroll / run inside</span><span><b>E</b> interact / car</span><span><b>Space</b> jump / handbrake</span><span><b>H</b> horn</span><span><b>C</b> camera</span><span><b>B</b> drink</span><span><b>K</b> whistle car</span><span><b>F</b> phone</span><span><b>T</b> clock</span><span><b>P</b> missions</span><span><b>Q V X</b> mission card / map / keys</span><span><b>U</b> hide panels</span><span><b>G</b> room sweep</span><span><b>O</b> freelance</span><span><b>I</b> backpack</span><span><b>L</b> settings</span><span><b>M</b> sound</span><span><b>N</b> music</span><span><b>wheel</b> zoom</span></div>
     <canvas id="map" width="170" height="186" aria-label="Minimap"></canvas>
     <div id="notes" aria-live="polite"></div>
     <section id="sweep" class="card" hidden aria-label="SWEEP-4 room scanner">
@@ -347,6 +356,7 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
     </section>
     <div id="hudBar">
       <button id="sweepBtn" class="btn ghost tog" type="button" hidden>Sweep<kbd>G</kbd></button>
+      <button id="flBtn" class="btn ghost tog" type="button" aria-pressed="false">Freelance<kbd>O</kbd></button>
       <button id="togQuest" class="btn ghost tog" type="button" aria-pressed="true">Mission card<kbd>Q</kbd></button>
       <button id="togMap" class="btn ghost tog" type="button" aria-pressed="true">Map<kbd>V</kbd></button>
       <button id="togHints" class="btn ghost tog" type="button" aria-pressed="true">Keys<kbd>X</kbd></button>
@@ -2047,8 +2057,135 @@ Byte Mart gear: man <cmd> (books)  scan (Pineapple)  duck (Rubber Ducky)`;
     }
   };
 
+  /* ---- Freelance mode: GTA-cab-style odd jobs. Switch it on with O, walk or drive to the passer-by under the green arrow, solve their problem.
+     track: who you are being (SOC analyst, pentester, red teamer, or the friend who knows computers); tier 1 to 3, capped by the briefing level.
+     Each step is one multiple-choice card: the client's evidence in monospace, one right answer and why, the wrong ones and why not. ---- */
+  const FREELANCE = [
+    { id: 'fl_smish', track: 'Safety', tier: 1,
+      ask: ['Sorry, you look like you know phones. I got a text about a parcel.', 'It says I owe 1.99 in customs or they send it back. I am expecting a parcel, so maybe it is real?'],
+      steps: [{ q: 'What do you tell them to do?', ev: 'MeridianPost: Your parcel MR-48812 is held.\nPay 1.99 customs fee within 12h:\nhttps://meridianpost-fees.co/pay?id=48812',
+        ok: 'Do not tap the link. Open the courier’s own app or type their site yourself and look the parcel up there', why: 'Smishing: a tiny fee, a deadline and a look-alike domain. The real courier site, reached your own way, will show any fee that is genuinely owed.',
+        bad: [['Pay it, it is only 1.99', 'The 1.99 is bait. The page asks for your full card details, and that is what they are after.'], ['Reply STOP so they stop texting', 'Replying confirms the number is live and gets you more of these.']] }],
+      thanks: 'Oh. The real site says nothing is owed. I would have typed my card in. Thank you.' },
+    { id: 'fl_ex', track: 'Red team', tier: 1,
+      ask: ['You are the hacker type, right? I will pay you double.', 'My ex changed her Instagram password. I just want to look at her messages, once. You could guess it, she uses her dog’s name for everything.'],
+      steps: [{ q: 'How do you answer?', ok: 'No. Getting into someone’s account without their permission is illegal, whoever does it and whatever the reason', why: 'Authorisation is the line between security work and crime. Red teamers only touch what the owner has signed for, in writing.',
+        bad: [['Fine, but only a few guesses', 'Even one guess at someone else’s account is unauthorised access. Being polite about it changes nothing.'], ['Send her a fake login page instead', 'That is phishing, and it is still a crime. No contract, no test.']] }],
+      thanks: 'Yeah. Okay. That was a bad idea. Forget I asked. Here, for your time, and for saying no.' },
+    { id: 'fl_mfa', track: 'Safety', tier: 1,
+      ask: ['My phone kept buzzing all night with “Approve sign-in?” from my work account.', 'At three I pressed Approve just to make it stop. Then it stopped. So that is fixed, right?'],
+      steps: [{ q: 'What is going on, and what now?', ev: '02:51  Sign-in request  Approve? Deny?\n02:52  Sign-in request  Approve? Deny?\n...  (x 37)\n03:04  Approved  - location: unknown',
+        ok: 'Someone has your password and wore you down until you approved. Call IT now: change the password and end all sessions', why: 'That is MFA fatigue. The prompts only appear after the right password, so the password is already stolen. Never approve a sign-in you did not start.',
+        bad: [['Turn notifications off so it does not wake you', 'The attacker is already in. Silencing the phone just hides the next attempt.'], ['Nothing, MFA means you are safe', 'MFA only helps if you press Deny. You let them in.']] }],
+      thanks: 'I am calling the helpdesk right now. They have already found a login from abroad. Thank you.' },
+    { id: 'fl_pass', track: 'Safety', tier: 1,
+      ask: ['New job, new password rules. Twelve characters, a capital, a number and a symbol.', 'I came up with Meridian2026! Clever, no? Ticks every box.'],
+      steps: [{ q: 'Is it a good password?', ok: 'No. Place, year, exclamation mark is the first pattern attackers try. Let a password manager make a long random one', why: 'Rules make passwords look complex, but people follow the same patterns, and cracking lists know them. Long and random, stored in a manager, plus MFA.',
+        bad: [['Yes, it meets every rule', 'Meeting the rules is not the same as being hard to guess. This one is guessable.'], ['Fine if you change it every month', 'Then it becomes Meridian2026!! and so on. Rotation without a reason makes passwords weaker.']] }],
+      thanks: 'The manager made something unreadable. I will never remember it, and that is the point, isn’t it.' },
+    { id: 'fl_wifi', track: 'Safety', tier: 1,
+      ask: ['The free Wi-Fi in the park wants me to install a “security certificate” before it lets me on.', 'It looks official. Meridian blue and everything.'],
+      steps: [{ q: 'What do you tell them?', ev: 'Free_Meridian_WiFi\nTo continue, install the Meridian Secure Profile\n[ Install certificate ]',
+        ok: 'Do not install it. A certificate you trust lets whoever runs that network read your encrypted traffic. Use mobile data', why: 'Installing a root certificate turns the hotspot into a man in the middle that can decrypt your HTTPS. Real public Wi-Fi never needs one.',
+        bad: [['Install it, the padlock will keep you safe', 'With their certificate installed, the padlock is theirs. That is the trick.'], ['Fine, as long as you use incognito mode', 'Incognito only keeps history off your own device. The network still sees everything.']] }],
+      thanks: 'Mobile data it is. Who knew a park could be this dangerous.' },
+    { id: 'fl_usb', track: 'Safety', tier: 1,
+      ask: ['Look what I found in the Caduceus car park. A USB stick that says SALARIES 2026.', 'I want to see what my boss makes. I was going to plug it into my laptop at lunch.'],
+      steps: [{ q: 'What should they do with it?', ok: 'Do not plug it in anywhere. Hand it to the company’s IT or security team as found', why: 'A labelled stick in a car park is a classic drop. Some sticks pretend to be a keyboard and type commands the moment they are plugged in.',
+        bad: [['Plug it into an old laptop first', 'An old laptop on your network is still on your network, and the stick still runs.'], ['Open it, but only look at the file names', 'Plugging it in is the attack. Looking is too late.']] }],
+      thanks: 'IT took it off me with gloves on. Apparently it was a “keyboard”. I owe you one.' },
+    { id: 'fl_ransom', track: 'SOC', tier: 1,
+      ask: ['My shop laptop. Every file is called something dot locked, and there is a note on the desktop.', 'They want 0.4 bitcoin. What do I do first?'],
+      steps: [{ q: 'First step?', ev: 'invoices_oct.xlsx.locked\nstock.db.locked\nREAD_ME_TO_RECOVER.txt',
+        ok: 'Disconnect it from the network and Wi-Fi straight away, leave it powered on, then report it', why: 'Isolate first so it cannot spread to the till or the backup drive. Leaving it on keeps evidence in memory. Then report, and restore from backups.',
+        bad: [['Pay, it is the fastest way back', 'Paying funds the next attack and often gets you nothing back.'], ['Run an antivirus scan and keep working', 'While it scans, the ransomware keeps encrypting shares and backups on the same network.']] },
+        { q: 'What gets the shop running again?', ok: 'A clean reinstall, then restore from an offline backup made before the infection', why: 'Backups that were not connected cannot have been encrypted. A clean rebuild makes sure nothing hidden comes back with them.',
+        bad: [['Delete the .locked part of every file name', 'Renaming does not decrypt anything. The content is still scrambled.'], ['Restore from the USB drive that was plugged in', 'If it was plugged in, it was probably encrypted too.']] }],
+      thanks: 'The old backup drive in the drawer had everything up to last week. I could hug you.' },
+    { id: 'fl_phish', track: 'SOC', tier: 2,
+      ask: ['I work reception at Caduceus. IT sent me an email to re-confirm my password today.', 'Something feels off but I cannot say what. Can you look?'],
+      steps: [{ q: 'What gives it away?', ev: 'From:     "Caduceus IT" <helpdesk@caduceus-analytlcs.com>\nReply-To: verify.team@mailbox-fast.net\nSubject:  ACTION REQUIRED: password expires in 2 hours\nAuthentication-Results: spf=fail dkim=none',
+        ok: 'Look-alike domain (analytlcs), a different Reply-To, and SPF failed. Report it as phishing', why: 'The l in place of an i, a reply going somewhere else, and failed sender checks. Each alone is a warning; together it is phishing.',
+        bad: [['The urgency, but it is real since it says Caduceus IT', 'Anyone can type any display name. Read the address and the headers, not the name.'], ['Nothing, IT sends these all the time', 'IT never needs your password by email. That alone settles it.']] }],
+      thanks: 'I reported it, and three others in my team had the same mail. One had clicked. They are on it now.' },
+    { id: 'fl_hash', track: 'SOC', tier: 2,
+      ask: ['I downloaded a tool for my thesis from a mirror. The project page lists a SHA-256 hash.', 'Mine is different. Does that even matter?'],
+      steps: [{ q: 'What does the mismatch mean?', ev: 'vendor:  sha256  9f2c...a71e  styx-tool-2.4.zip\nyours:   sha256  41b0...c3d9  styx-tool-2.4.zip',
+        ok: 'The file is not the one the project published. Do not run it; download it again from the official site and compare', why: 'A hash is a fingerprint. Any change, a corrupted download or a planted backdoor, gives a completely different one.',
+        bad: [['Nothing, hashes differ on every computer', 'The same file gives the same SHA-256 everywhere. That is the point of it.'], ['Run it in admin mode so it can fix itself', 'That hands an unknown file full control of your machine.']] }],
+      thanks: 'The official download matched. The mirror version had something extra in it. Yikes.' },
+    { id: 'fl_ssh', track: 'SOC', tier: 2,
+      ask: ['I run a tiny game server from home. My provider emailed about “abuse” from my IP.', 'I grabbed this from the auth log, it goes on for pages.'],
+      steps: [{ q: 'What happened?', ev: 'Oct 10 02:11 sshd: Failed password for root from 185.220.4.9\nOct 10 02:11 sshd: Failed password for root from 185.220.4.9\n... (4,812 lines)\nOct 10 03:12 sshd: Accepted password for root from 185.220.4.9',
+        ok: 'A brute-force attack on root that succeeded at 03:12. Someone else has root on the server', why: 'Thousands of failures from one address, then one Accepted from the same address. That last line is the one that matters.',
+        bad: [['Nothing, all of those logins failed', 'Read to the end: the last line is Accepted.'], ['A password-spraying attack', 'Spraying tries one password on many accounts. This is many passwords on one account: brute force.']] },
+        { q: 'Once it is rebuilt, what stops this happening again?', ok: 'Turn off password logins and root login over SSH, use keys, and rate-limit with something like fail2ban', why: 'With key-only logins there is no password to guess, and the rate limit stops the noise.',
+        bad: [['Move SSH to port 2222', 'That cuts the log noise but stops nobody who scans all ports.'], ['Use a longer root password', 'Better, but still a password on root, still exposed to guessing and leaks.']] }],
+      thanks: 'Wiped, rebuilt, keys only. The log is beautifully boring now.' },
+    { id: 'fl_scope', track: 'Pentest', tier: 2,
+      ask: ['I own the record shop on the Row. I want my web shop tested before the holidays.', 'And while you are there, test the payment company’s site too. They handle my money, so I am allowed, right?'],
+      steps: [{ q: 'What do you agree to?', ok: 'Test the web shop under a written scope you sign. The payment provider needs its own permission from them', why: 'You can only authorise tests of systems you own. Most payment providers have their own testing policy or bug bounty for exactly this.',
+        bad: [['Both, they are your customer so it counts', 'Being their customer does not make you their owner. Testing them would be unauthorised.'], ['Both, but only the payment site lightly', 'There is no light version of unauthorised access.']] }],
+      thanks: 'Scope signed. One shop, one domain, two days. It feels very official.' },
+    { id: 'fl_sqli', track: 'Pentest', tier: 2,
+      ask: ['You are the tester my cousin hired for her bakery site? Good. She asked me to show you this.', 'Someone in her scope letter wrote “try a quote mark”. So I did.'],
+      steps: [{ q: 'What does this error suggest?', ev: 'GET /item?id=7\'\n\nHTTP 500\nYou have an error in your SQL syntax; check the manual\nnear \'\'7\'\'\' at line 1',
+        ok: 'SQL injection: the id goes straight into a database query', why: 'A lone quote broke the query, so input becomes part of the SQL. An attacker can rewrite the query to read the whole database.',
+        bad: [['Cross-site scripting', 'XSS is script running in the browser. This error comes from the database.'], ['Nothing, it is just a crash', 'A crash that echoes SQL syntax tells you exactly how the input is handled.']] },
+        { q: 'What do you recommend in the report?', ok: 'Parameterised queries (prepared statements) everywhere, and hide database errors from users', why: 'With parameters the database treats input as data, never as code. Hiding errors stops the site helping the attacker.',
+        bad: [['Block the quote character', 'There are many ways to inject without a plain quote. Filtering is a plaster, not a fix.'], ['Hide the error page and call it fixed', 'The injection still works, just blind.']] }],
+      thanks: 'She is forwarding your report to the developer tonight. With a cake, knowing her.' },
+    { id: 'fl_default', track: 'Pentest', tier: 2,
+      ask: ['You are testing our office network this week, the contract says so. One thing I wondered.', 'If you found something easy, like a printer with the factory password, what would you do with it?'],
+      steps: [{ q: 'You log in to the printer with admin / admin. Now what?', ok: 'Screenshot the evidence, note the time, stay within scope, and put it in the report with the fix', why: 'A pentester proves the finding and reports it. Changing things, locking people out or going further than the scope allows is not the job.',
+        bad: [['Change the password so nobody else gets in', 'That locks out the client and changes their system without asking. Report it; they fix it.'], ['Use the printer to reach the rest of the network', 'Only if the scope says so. Pivoting without permission turns a test into an incident.']] }],
+      thanks: 'That is exactly what our contract says. Good to hear it from a person.' },
+    { id: 'fl_osint', track: 'Red team', tier: 2,
+      ask: ['We booked a red-team test at Meridian Utilities, signed and all. I am your contact there.', 'Before you touch anything of ours: where do you start?'],
+      steps: [{ q: 'Your first phase?', ok: 'Passive recon: public job ads, staff profiles, DNS records and old documents, without touching your systems yet', why: 'OSINT shows what an attacker can learn for free: names for phishing, tech for exploits, building details for a visit. It is quiet and it shapes the rest.',
+        bad: [['Scan every port on the whole company at once', 'Loud first moves get spotted, and they skip the cheap intelligence.'], ['Phish the whole staff on day one', 'Without recon the lure is generic and the result tells you little.']] }],
+      thanks: 'Our job ads list our exact firewall model. Brilliant. Terrible, but brilliant.' },
+    { id: 'fl_spray', track: 'SOC', tier: 3,
+      ask: ['I am the night analyst at Caduceus. Our SIEM lit up and I am second-guessing myself.', 'One address, lots of users, one attempt each.'],
+      steps: [{ q: 'Which attack is this?', ev: '4625 failed logon  user=a.reyes   src=45.9.20.77\n4625 failed logon  user=j.moreau  src=45.9.20.77\n4625 failed logon  user=p.holt    src=45.9.20.77\n... 212 users, 1 attempt each, 6 minutes\n4624 logon OK      user=k.ito     src=45.9.20.77',
+        ok: 'Password spraying: one common password tried once against many accounts. k.ito fell', why: 'One try per user stays under lockout limits. The single success is the account to reset and investigate first.',
+        bad: [['Brute force on one account', 'Brute force hammers one account. Here every user gets a single attempt.'], ['Pass-the-hash', 'Pass-the-hash reuses a stolen hash, it does not produce a fail on every account.']] }],
+      thanks: 'k.ito is reset and we are blocking the range. Exactly what I needed to hear at four in the morning.' },
+    { id: 'fl_beacon', track: 'SOC', tier: 3,
+      ask: ['Our proxy shows one laptop talking to a site nobody has heard of. Very regularly.', 'Marketing says it is probably a weather widget.'],
+      steps: [{ q: 'What does the timing suggest?', ev: '19:00:02  10.0.4.31 -> cdn-update-check.info  GET /c  204\n19:01:02  10.0.4.31 -> cdn-update-check.info  GET /c  204\n19:02:01  10.0.4.31 -> cdn-update-check.info  GET /c  204\n... every 60 s, all night',
+        ok: 'Command-and-control beaconing. Isolate the laptop and look at what process makes the calls', why: 'Malware checks in on a fixed timer for orders, all night, with tiny empty replies. People do not browse once a minute.',
+        bad: [['A weather widget, leave it', 'A widget would call a known weather service, not a fresh domain, and not every 60 seconds all night.'], ['Block the domain and close the ticket', 'Blocking hides the symptom; the malware is still on the laptop and can switch domains.']] }],
+      thanks: 'It was a “PDF converter” someone installed. Laptop isolated. Marketing is quiet now.' },
+    { id: 'fl_dns', track: 'SOC', tier: 3,
+      ask: ['The DNS logs at my firm look strange. Long random names, all under one domain.', 'Is that a problem, or just some CDN?'],
+      steps: [{ q: 'What is likely going on?', ev: 'query  Y3VzdG9tZXJzLmNzdg.x1.ld-sync.net  A\nquery  bmFtZSxlbWFpbCxw.x2.ld-sync.net  A\nquery  aG9uZQpKLiBNb3Jl.x3.ld-sync.net  A\n... 9,400 queries in 20 min, one host',
+        ok: 'Data exfiltration over DNS: a file is being chopped into encoded subdomains', why: 'Those labels are Base64 (the first decodes to customers.csv). Each query carries a slice to the attacker’s name server, past most firewalls.',
+        bad: [['A CDN load-balancing', 'CDN names do not change into new random strings on every request, thousands of times in a row.'], ['Normal DNS caching', 'Caching reduces queries. This host makes thousands of unique ones.']] }],
+      thanks: 'customers.csv. You are right. I need to make some phone calls.' },
+    { id: 'fl_xss', track: 'Pentest', tier: 3,
+      ask: ['I run the Meridian Row neighbourhood forum. You are testing it for us this week.', 'A tester left this in a comment and now a box pops up for every visitor.'],
+      steps: [{ q: 'What is the finding?', ev: 'Comment by tester_01:\nGreat street! <script>alert(document.domain)<\/script>\n\n[ every visitor sees: forum.meridian.local ]',
+        ok: 'Stored cross-site scripting: comments are saved and shown without encoding, so script runs for every reader', why: 'An alert box is harmless proof, but the same hole can steal session cookies or post as other users.',
+        bad: [['SQL injection', 'The database stored the text fine. The problem is the page running it as code.'], ['A browser bug, nothing to fix', 'Every browser runs script it is given. The forum must stop giving it.']] },
+        { q: 'What is the fix?', ok: 'Encode output for HTML wherever user text is shown, and add a Content-Security-Policy', why: 'Encoding turns < into &lt; so the browser shows it as text. CSP is a second fence if something slips.',
+        bad: [['Remove the word script from comments', 'Attackers use onerror, svg, and many other tricks. Blocklists lose.'], ['Only let logged-in users comment', 'Logged-in attackers exist. The output still needs encoding.']] }],
+      thanks: 'Patched by the volunteers in an hour. They want you to speak at the next meeting.' },
+    { id: 'fl_telnet', track: 'Pentest', tier: 3,
+      ask: ['I own the café on the corner. You are testing our router under the contract we signed.', 'Here is what your scan found. Which one do I fix first?'],
+      steps: [{ q: 'Most urgent finding?', ev: 'PORT     STATE  SERVICE\n23/tcp   open   telnet\n80/tcp   open   http   (router admin)\n443/tcp  open   https\n8080/tcp closed',
+        ok: 'Telnet on 23: admin logins cross the network in clear text. Turn it off and use SSH or the HTTPS admin page', why: 'Telnet sends passwords unencrypted, so anyone on the café Wi-Fi can sniff them. It is the cheapest serious fix on the list.',
+        bad: [['443, because it is open', 'Open is not the same as vulnerable. HTTPS is the safe way in.'], ['8080, because it is closed', 'Closed means nothing is listening. Nothing to fix there.']] }],
+      thanks: 'Telnet off. My nephew set that router up in 2011. He is getting a strongly worded postcard.' },
+    { id: 'fl_engage', track: 'Red team', tier: 3,
+      ask: ['I am the security lead who hired you for our red-team exercise. Quick check before tonight.', 'If our guard catches you in the building, what happens?'],
+      steps: [{ q: 'You are challenged on site. What do you do?', ok: 'Stop, stay calm, show the signed authorisation letter, and let them call your contact on a number they already have', why: 'The letter, the out-of-hours contact and a calm stop keep a test from becoming an incident. The guard checking it is a win to report.',
+        bad: [['Run, so the test is not spoiled', 'Running turns an exercise into a police matter, and someone can get hurt.'], ['Give them the contact number from your own phone', 'An attacker would do exactly that. They must call a number they trust.']] }],
+      thanks: 'Perfect. Our guards are trained to call the duty manager. Let us see if they do.' }
+  ];
+
   const PED_NAMES = { female: ['Marisol', 'Hanne', 'Ingrid', 'Priya', 'Amara', 'Noor', 'Esme', 'Wren', 'Leila', 'Sigrid', 'Chiara', 'Farah'], male: ['Teo', 'Yusuf', 'Kwame', 'Bao', 'Lucas', 'Sven', 'Dmitri', 'Tariq', 'Jonas', 'Mateo', 'Ravi', 'Ola'] };
-  return { HOSTS, QUESTS, GIGS, SIDE, SHOP, EXAMINABLES, DIALOGUE, PED_NAMES, makeStore, makeShell, CYBER_ASSESSMENT, CYBER_LEVELS, cyberLevel, cyberHint, assessmentResult };
+  return { HOSTS, QUESTS, GIGS, SIDE, SHOP, EXAMINABLES, DIALOGUE, PED_NAMES, FREELANCE, makeStore, makeShell, CYBER_ASSESSMENT, CYBER_LEVELS, cyberLevel, cyberHint, assessmentResult };
 })();
 </script>
 
@@ -3648,9 +3785,89 @@ Byte Mart gear: man <cmd> (books)  scan (Pineapple)  duck (Rubber Ducky)`;
     if (!pos) { beacon.node.setEnabled(false); return; } beacon.node.position.set(pos[0], 0, pos[1]); beacon.node.setEnabled(true);
   }
   const carInter = { id: 'car', zone: 'out', label: 'Enter car', car: null, run() { enterCar(carInter.car); } };
-  const pedInter = { id: 'ped', zone: 'out', label: 'Talk', ped: null, run() { const w = pedInter.ped; if (!w) return; w.talk = 7; w.pause = 7; SFX.setVoice('ped', SFX.pedVoice(w.seed, w.female)); ui.dialogue(w.name, ZD.DIALOGUE.ped(w.mood, store.state, w.scared > 0), () => { w.talk = 0; w.pause = 0.5; }, 'ped'); } };
+  const pedInter = { id: 'ped', zone: 'out', label: 'Talk', ped: null, run() { const w = pedInter.ped; if (!w) return; if (FL.on && w === FL.client) { flStart(w); return; } w.talk = 7; w.pause = 7; SFX.setVoice('ped', SFX.pedVoice(w.seed, w.female)); ui.dialogue(w.name, ZD.DIALOGUE.ped(w.mood, store.state, w.scared > 0), () => { w.talk = 0; w.pause = 0.5; }, 'ped'); } };
   function nearestPed(x, z, r) { let best = null, bd = r; peds.forEach(w => { if (w.flee > 0) return; const d = Math.hypot(w.x - x, w.z - z); if (d < bd) { bd = d; best = w; } }); return best; }
   const leaveInter = { id: 'leave', zone: 'out', label: 'Leave car', run() { leaveCar(); } };
+
+  /* ---------- Freelance mode (O): like the cab missions in a certain crime game, but the fares are people with cyber problems.
+     The nearest passer-by gets a green arrow over their head and a pin on the minimap; they stop and wait for you. Talk to them (E), solve their
+     problem on a multiple-choice card, get paid: a base fee by difficulty, a tip that shrinks the longer they wait, and a streak bonus.
+     A wrong answer explains itself and costs the fee and the streak. Nearly running your client over loses the job. ---------- */
+  const FL = { on: false, client: null, job: null, wait: 0, streak: 0, next: 0, arrow: null, busy: false };
+  const FL_TIP = 25, FL_WAIT = 60; // full tip if you reach them within the first seconds, none after a minute
+  const flStats = () => { const f = store.state.flags; return f.freelance || (f.freelance = { jobs: 0, earned: 0, best: 0, seen: [] }); };
+  function flTierCap() { const lvl = store.state.cyberLevel || 'Beginner'; const base = lvl === 'Beginner' ? 1 : lvl === 'Foundation' ? 2 : 3; return Math.min(3, base + Math.floor(flStats().jobs / 5)); } // five jobs done opens the next tier
+  function flPickJob() {
+    const cap = flTierCap(), seen = flStats().seen; const pool = ZD.FREELANCE.filter(j => j.tier <= cap);
+    let fresh = pool.filter(j => !seen.includes(j.id)); if (!fresh.length) { flStats().seen = seen.filter(id => !pool.some(j => j.id === id)); fresh = pool; } // all seen: shuffle them back in
+    return fresh[Math.floor(Math.random() * fresh.length)];
+  }
+  function flArrow() {
+    if (FL.arrow) return FL.arrow; const n = new BABYLON.TransformNode('flArrow', scene); if (zones.out) n.parent = zones.out.root;
+    const m = mat('flArrow', '#8cf28c', { emissive: '#8cf28c', unlit: true });
+    const head = BABYLON.MeshBuilder.CreateCylinder('flArrowHead', { height: 0.7, diameterTop: 0, diameterBottom: 0.75, tessellation: 4 }, scene); head.rotation.x = PI; head.material = m; head.parent = n; head.isPickable = false;
+    const shaft = BABYLON.MeshBuilder.CreateBox('flArrowShaft', { width: 0.22, height: 0.55, depth: 0.22 }, scene); shaft.position.y = 0.6; shaft.material = m; shaft.parent = n; shaft.isPickable = false;
+    n.scaling.setAll(1.5); n.setEnabled(false); FL.arrow = n; return n;
+  }
+  function flFindClient() {
+    const p = chars.player.pivot.position; let best = null, bd = 1e9;
+    peds.forEach(w => { if (w.mood === 'cop' || w.flee > 0 || w.scared > 0) return; const d = Math.hypot(w.x - p.x, w.z - p.z); if (d < 6) return; if (d < bd) { bd = d; best = w; } }); // the nearest one who is not right beside you
+    return best;
+  }
+  function flAssign() {
+    const w = flFindClient(); if (!w) { FL.next = 3; return; }
+    FL.client = w; FL.job = flPickJob(); FL.wait = 0; w.client = true; flArrow().setEnabled(true); flCard();
+    ui.toast({ kind: '', title: 'Freelance · ' + FL.job.track, text: w.name + ' needs help. Follow the green arrow.', quiet: true }); SFX.tick();
+  }
+  function flRelease() { if (FL.client) { FL.client.client = false; FL.client.talk = 0; FL.client.pause = 0.5; } FL.client = null; FL.job = null; if (FL.arrow) FL.arrow.setEnabled(false); }
+  function toggleFreelance() {
+    if (!state.playing || state.ui) return;
+    if (FL.on) { flRelease(); FL.on = false; SFX.switch(); ui.toast({ kind: '', title: 'Freelance off', text: flStats().jobs ? 'Jobs done: ' + flStats().jobs + '. Earned: ' + flStats().earned + ' cr. Best streak: ' + flStats().best + '.' : 'Back to the case.' }); flCard(); return; }
+    FL.on = true; FL.streak = 0; FL.next = 0; SFX.switch();
+    ui.toast({ kind: 'ok', title: 'Freelance on', text: 'People around Meridian Row need help with phones, passwords, servers and scope letters. The nearest one gets a green arrow. Reach them fast for a bigger tip. O stops.' });
+    if (state.zone === 'out') flAssign(); else FL.next = 0.5; flCard();
+  }
+  function flPay(tip) {
+    const job = FL.job, base = job.tier * 30 + (job.steps.length - 1) * 15, bonus = Math.round(base * Math.min(1, FL.streak * 0.1)), total = base + tip + bonus;
+    const st = flStats(); st.jobs++; st.earned += total; st.best = Math.max(st.best, FL.streak); if (!st.seen.includes(job.id)) st.seen.push(job.id);
+    store.state.notebook.push({ t: Date.now(), g: window.ZD && window.ZD.now ? window.ZD.now() : null, id: 'FL-' + job.id + '-' + st.jobs, title: 'Freelance · ' + job.track + ' · ' + FL.client.name, text: job.steps.map(s => s.ok + '. ' + s.why).join('\n\n') });
+    SFX.coin(true); store.addCredits(total, 'Freelance · paid', 'Fee ' + base + (tip ? ' + tip ' + tip : '') + (bonus ? ' + streak ' + bonus : '') + ' = ' + total + ' credits'); ui.cashPop('+' + total);
+  }
+  function flStep(i, tip) {
+    const job = FL.job, w = FL.client, s = job.steps[i];
+    if (!s) { FL.streak++; flPay(tip); SFX.setVoice('ped', SFX.pedVoice(w.seed, w.female)); ui.dialogue(w.name, [job.thanks], () => flDone(), 'ped'); return; }
+    const opts = [{ label: s.ok, run() { ui.toast({ kind: 'ok', title: 'Right', text: s.why }); flStep(i + 1, tip); } }].concat(s.bad.map(b => ({ label: b[0], run() { flFail(b[1], s); } })));
+    for (let k = opts.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [opts[k], opts[r]] = [opts[r], opts[k]]; }
+    ui.choice({ eyebrow: 'Freelance · ' + job.track + (job.steps.length > 1 ? ' · ' + (i + 1) + ' of ' + job.steps.length : ''), title: w.name, text: s.q, evidence: s.ev, options: opts });
+  }
+  function flFail(why, s) {
+    const w = FL.client; FL.streak = 0; if (!flStats().seen.includes(FL.job.id)) flStats().seen.push(FL.job.id);
+    ui.toast({ kind: 'warn', title: 'Not quite · no fee', text: why + ' The answer: ' + s.ok + '.' });
+    SFX.setVoice('ped', SFX.pedVoice(w.seed, w.female)); ui.dialogue(w.name, ['Hm. I will ask someone else, I think. Thanks anyway.'], () => flDone(), 'ped');
+  }
+  function flDone() { flRelease(); FL.next = 3; flCard(); }
+  function flStart(w) {
+    FL.busy = true; const tip = Math.round(FL_TIP * Math.max(0, 1 - FL.wait / FL_WAIT)); w.talk = 999; w.pause = 999;
+    SFX.setVoice('ped', SFX.pedVoice(w.seed, w.female)); ui.dialogue(w.name, FL.job.ask, () => { FL.busy = false; flStep(0, tip); }, 'ped');
+  }
+  function updateFreelance(dt, t) {
+    if (!FL.on) return;
+    if (!FL.client) { if (state.zone === 'out' && !state.ui) { FL.next -= dt; if (FL.next <= 0) flAssign(); } return; }
+    const w = FL.client, p = chars.player.pivot.position, d = Math.hypot(w.x - p.x, w.z - p.z);
+    if (w.flee > 0 && state.driving && !state.ui) { FL.streak = 0; ui.toast({ kind: 'warn', title: 'Freelance · job lost', text: 'You nearly ran over your own client. ' + w.name + ' is not waiting around for that.' }); flRelease(); FL.next = 4; flCard(); return; }
+    if (!state.ui && state.zone === 'out') FL.wait += dt;
+    if (!w.crossing && !state.ui) { w.pause = Math.max(w.pause, 0.3); if (d < 12) w.talk = Math.max(w.talk, 0.3); } // stops on the pavement, turns to face you as you come
+    if (FL.arrow) { FL.arrow.position.set(w.x, 2.7 + Math.sin(t * 3) * 0.2, w.z); FL.arrow.rotation.y = t * 2; }
+    flCard(d);
+  }
+  let flCardT = 0;
+  function flCard(d) {
+    const el = $('flCard'); if (!el) return; el.hidden = !FL.on; $('flBtn').setAttribute('aria-pressed', FL.on ? 'true' : 'false'); if (!FL.on) return;
+    if (d != null) { flCardT -= 1; if (flCardT > 0) return; flCardT = 6; } // the card updates every few frames, not sixty times a second
+    const tip = FL.client ? Math.round(FL_TIP * Math.max(0, 1 - FL.wait / FL_WAIT)) : 0;
+    $('flWho').textContent = FL.client ? FL.client.name + ' · ' + FL.job.track : 'Looking for the next client…';
+    $('flInfo').textContent = (FL.client && d != null ? Math.round(d) + ' m · tip ' + tip + ' cr · ' : '') + 'streak ' + FL.streak + ' · jobs ' + flStats().jobs;
+  }
 
   function faceNPC(name) { const ch = chars[name]; if (!ch) return; const p = chars.player.pivot.position; ch.yaw = Math.atan2(p.x - ch.pivot.position.x, p.z - ch.pivot.position.z); }
   function placePlayer(x, y, z, yaw) { const p = chars.player; p.pivot.position.set(x, y, z); p.yaw = yaw; p.pivot.rotation.y = yaw; p.baseY = y; camTarget.set(x, y, z); CAM.yaw = yaw; placeCam(camTarget, state.zone === 'out' ? CAM.foot * CAM.zoom : CAM.inside * CAM.zoom); }
@@ -3732,6 +3949,7 @@ Byte Mart gear: man <cmd> (books)  scan (Pineapple)  duck (Rubber Ducky)`;
     if (k === 't' && !e.repeat) toggleClock();
     if (k === ' ' && !e.repeat && !state.driving) playerJump();
     if (k === 'g' && !e.repeat) toggleSweep();
+    if (k === 'o' && !e.repeat) toggleFreelance();
     if (k === 'i' && !e.repeat) ui.openInv();
     if (!e.repeat) { if (k === 'q') ui.togglePanel('quest'); if (k === 'v') ui.togglePanel('map'); if (k === 'x') ui.togglePanel('hints'); if (k === 'u') ui.toggleAllPanels(); }
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
@@ -3795,7 +4013,7 @@ Byte Mart gear: man <cmd> (books)  scan (Pineapple)  duck (Rubber Ducky)`;
     else {
       inter.forEach(o => { if (o.zone !== state.zone || (o.when && !o.when())) return; const d = Math.hypot(o.pos.x - pos.x, o.pos.z - pos.z); const dy = Math.abs(o.pos.y - pos.y); if (d < o.r && dy < 1.6 && d < bd) { bd = d; best = o; } });
       if (!best && state.zone === 'out') { const c = nearestCar(pos.x, pos.z, 3.0); if (c) { carInter.car = c; carInter.label = (c.driver ? 'Jack the ' : 'Enter the ') + c.type.name.toLowerCase(); best = carInter; } }
-      if (!best && state.zone === 'out') { const w = nearestPed(pos.x, pos.z, 2.3); if (w) { pedInter.ped = w; pedInter.label = 'Talk to ' + w.name; best = pedInter; } }
+      if (!best && state.zone === 'out') { const fc = FL.on && FL.client && Math.hypot(FL.client.x - pos.x, FL.client.z - pos.z) < 2.6 ? FL.client : null; const w = fc || nearestPed(pos.x, pos.z, 2.3); if (w) { pedInter.ped = w; pedInter.label = w === fc ? 'Help ' + w.name + ' (freelance)' : 'Talk to ' + w.name; best = pedInter; } }
     }
     if (best !== current || (best && best.label !== currentLabel)) { const same = best === current; current = best; currentLabel = best ? best.label : null; ui.prompt(currentLabel); if (best && !same) SFX.tick(); }
   }
@@ -3820,6 +4038,7 @@ Byte Mart gear: man <cmd> (books)  scan (Pineapple)  duck (Rubber Ducky)`;
     const p = chars.player; if (!p) return;
     const PINS = { in: ['A', -8.5, -21], cad: ['F', 12, -21], lab: ['H', -9, 21], util: ['D', 13, 21], mart: ['M', -22.5, -21], xch: ['X', 24.5, 21], works: ['W', -54, 60] }; const pin = PINS[state.zone]; const inside = !!pin; const px = inside ? pin[1] : p.pivot.position.x, pz = inside ? pin[2] : p.pivot.position.z;
     if (beacon.node && beacon.node.isEnabled() && !inside) { const bp = beacon.node.position; const r = 3 + Math.sin(t * 5) * 1.5; c.fillStyle = '#3ee8f0'; c.beginPath(); c.arc(X(bp.x), Y(bp.z), r, 0, PI * 2); c.fill(); c.strokeStyle = 'rgba(62,232,240,.45)'; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(X(px), Y(pz)); c.lineTo(X(bp.x), Y(bp.z)); c.stroke(); c.setLineDash([]); }
+    if (FL.on && FL.client && !inside) { const w = FL.client; const r = 3.5 + Math.sin(t * 6) * 1.2; c.fillStyle = '#8cf28c'; c.beginPath(); c.arc(X(w.x), Y(w.z), r, 0, PI * 2); c.fill(); c.strokeStyle = 'rgba(140,242,140,.5)'; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(X(px), Y(pz)); c.lineTo(X(w.x), Y(w.z)); c.stroke(); c.setLineDash([]); }
     c.save(); c.translate(X(px), Y(pz)); c.rotate(state.driving ? state.driving.heading : p.yaw); c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(0, -6); c.lineTo(4.5, 5); c.lineTo(0, 2.5); c.lineTo(-4.5, 5); c.closePath(); c.fill(); c.restore();
     if (inside) { c.fillStyle = '#ffd23f'; c.font = '10px "Oswald", sans-serif'; c.fillText(pin[0] === 'M' ? 'INSIDE BYTE MART' : 'INSIDE BUILDING ' + pin[0], W / 2, H - 6); }
   }
@@ -4169,7 +4388,7 @@ Byte Mart gear: man <cmd> (books)  scan (Pineapple)  duck (Rubber Ducky)`;
   let t = 0; let blinkT = 0; let mapT = 0;
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.05); t += dt;
-    if (state.playing) { updatePlayer(dt); updateCamera(dt); updateInteract(); updateNPCs(dt, t); if (state.zone === 'police') updatePolice(dt); if (SW.open) updateSweep(dt); updateMart(dt, t); updateAct2(dt, t); if (state.zone === 'out') { updateTraffic(dt); updatePeds(dt); rollWheels(dt); updateCops(dt, t); resolveBodies(dt); } mapT += dt; if (mapT > 0.08) { mapT = 0; drawMap(t); } }
+    if (state.playing) { updatePlayer(dt); updateCamera(dt); updateInteract(); updateNPCs(dt, t); if (state.zone === 'police') updatePolice(dt); if (SW.open) updateSweep(dt); updateMart(dt, t); updateAct2(dt, t); updateFreelance(dt, t); if (state.zone === 'out') { updateTraffic(dt); updatePeds(dt); rollWheels(dt); updateCops(dt, t); resolveBodies(dt); } mapT += dt; if (mapT > 0.08) { mapT = 0; drawMap(t); } }
     blinkT += dt; if (blinkT > 0.4) { blinkT = 0; const z = zones[state.zone]; if (z && z !== zones.out) z.meshes.forEach(m => { if (m.metadata && m.metadata.blink) m.setEnabled(!m.isEnabled()); }); }
   });
 
@@ -4999,7 +5218,7 @@ Byte Mart gear: man <cmd> (books)  scan (Pineapple)  duck (Rubber Ducky)`;
       else { SFX.buzz(); $('kpIn').value = ''; $('kpNote').textContent = 'The lock blinks red. ' + (store.state.quests.quest_z2_dialtone === 'completed' ? 'The door page said: the time everything on this street happens.' : 'Four digits. Someone on this street knows them.'); }
     },
     // a short multiple-choice card: the pretext at the front desk, the challenge, the debrief. Keys 1 to 4 pick an option.
-    choice(o) { state.ui = 'choice'; SFX.swish(); ui.chOpts = o.options; $('chEye').textContent = o.eyebrow || ''; $('chTitle').textContent = o.title || ''; $('chText').innerHTML = o.text.split('\n\n').map(p => '<p>' + esc(p) + '</p>').join('');
+    choice(o) { state.ui = 'choice'; SFX.swish(); ui.chOpts = o.options; $('chEye').textContent = o.eyebrow || ''; $('chTitle').textContent = o.title || ''; $('chText').innerHTML = o.text.split('\n\n').map(p => '<p>' + esc(p) + '</p>').join('') + (o.evidence ? '<pre class="ev">' + esc(o.evidence) + '</pre>' : '');
       const box = $('chOpts'); box.innerHTML = ''; o.options.forEach((op, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.innerHTML = '<b>' + (i + 1) + '</b>' + esc(op.label); b.addEventListener('click', () => ui.pick(i)); box.appendChild(b); });
       $('choice').classList.remove('off'); setTimeout(() => { const b = box.querySelector('button'); if (b) b.focus(); }, 30); },
     pick(i) { const op = ui.chOpts && ui.chOpts[i]; if (!op) return; ui.chOpts = null; ui.closeAll(); op.run(); },
@@ -5042,6 +5261,7 @@ Byte Mart gear: man <cmd> (books)  scan (Pineapple)  duck (Rubber Ducky)`;
   SFX.onTrack = (name) => { if (state.playing) ui.toast({ kind: '', title: 'Radio', text: name }); };
   $('soundBtn').addEventListener('click', () => ui.setSound(SFX.toggle()));
   $('musicBtn').addEventListener('click', () => ui.setMusic(SFX.toggleMusic()));
+  $('flBtn').addEventListener('click', () => { toggleFreelance(); canvas.focus(); });
   $('sweepBtn').addEventListener('click', () => toggleSweep()); $('swClose').addEventListener('click', () => closeSweep());
   $('invBtn').addEventListener('click', () => { if (state.ui === 'inv') ui.closeAll(); else ui.openInv(); }); $('invClose').addEventListener('click', () => ui.closeAll());
   $('invGrid').addEventListener('click', e => { const b = e.target.closest('.tile'); if (!b) return; ui.invSel = ui.invSel === b.dataset.id ? null : b.dataset.id; ui.invConfirm = false; SFX.tick(); ui.renderInv(); });
