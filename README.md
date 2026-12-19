@@ -51,13 +51,30 @@ Every objective shows a "look around" hint, and each room holds its own cheat sh
 
 ## Freelance mode
 
-Press O (or the Freelance button) to go freelance, like the cab missions in GTA. The nearest passer-by gets a green arrow over their head and a green pin on the minimap, stops on the pavement and waits for you. Walk or drive over, press E, and they tell you their problem: a smishing text, an MFA prompt they approved at 3 am, an SSH auth log, a SIEM alert, a scan result, a scope question, a friend who wants their ex's account hacked. Each job is one or two multiple-choice cards with the evidence in monospace, across four tracks: Safety, SOC, Pentest and Red team.
+Press O (or the Freelance button) to go freelance, like the cab missions in GTA. The nearest passer-by gets a green arrow over their head and a green pin on the minimap, stops on the pavement and waits for you. Walk or drive over and press E: they explain their problem and hand you their machine, a terminal with a small hands-on job. Nothing is multiple choice; every step is proved by a command and its output, checked the same way as the story quests.
 
-- **Pay:** a fee by difficulty, a tip that shrinks over the first minute they wait, and a streak bonus (+10% per job in a row, up to double).
-- **Wrong answer:** the card explains why and gives the right one, but there is no fee and the streak resets.
+| Job | Track | What you do |
+| --- | --- | --- |
+| Parcel text | Safety | `cat` the smishing text, `dig` the link's domain, `curl` the real courier |
+| MFA prompts | Safety | `grep -c` the sign-in log, `grep` the approved one, read the live sessions |
+| Ransomware | Safety | read the note, `ls` the backup drive, `sha256sum -c` to find the intact backup |
+| USB drop | Safety | `ls -a` the stick, read the shortcut and the hidden script |
+| Password file | Safety | `find ~ -name`, `cat`, `grep -c` the reused password |
+| Game server | SOC | `grep -c` failed passwords, `grep Accepted`, `ss -ltnp` for the miner's port |
+| Mirror download | SOC | `sha256sum`, then `sha256sum -c` against the published list |
+| Password spray | SOC | `grep IP log \| grep -c 4625`, then find the account that fell |
+| Beaconing | SOC | `tail` the proxy log, `grep -c` the domain, `ps aux` for the process |
+| Café network | Pentest | `nmap 192.168.1.0/24`, `nmap` the router, `curl` the camera |
+| Scope | Pentest | read `scope.txt`, `nmap` only the in-scope host |
+| Bakery shop | Pentest | `curl` the product page, break it with `'`, prove impact with `OR 1=1` |
+| OSINT | Red team | read the letter, `curl` the careers page, `dig` the VPN host; no scanning |
+
+- In the client's terminal, `task` lists the steps with a hint each. `exit` hands the machine back; talk to the client again to carry on where you left off.
+- **Pay:** a fee by difficulty and number of steps, a tip that shrinks over the first minute they wait for you, and a streak bonus (+10% per job in a row, up to double).
+- **Scope matters:** scanning or fetching anything the client did not authorise (the payment provider, or any scan in a passive-only engagement) is refused and costs the tip.
 - **Nearly run your client over** and the job is lost.
-- **Difficulty** follows the briefing level from the intake (Beginner sees tier 1, Foundation up to tier 2), and every five jobs opens the next tier. Jobs you have done are not repeated until the pool runs out.
-- Every job you finish adds a notebook entry with the lesson. Totals (jobs, credits earned, best streak) are saved with the profile.
+- **Difficulty** follows the briefing level from the intake (Beginner sees tier 1, Foundation up to tier 2), and every three jobs opens the next tier. Jobs you have done are not repeated until the pool runs out.
+- Every job you finish adds a notebook entry with the lesson and the commands. Totals (jobs, credits earned, best streak) are saved with the profile.
 
 ## Cybersecurity intake
 
